@@ -1,0 +1,166 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vitamin Takip</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  margin: 0;
+  padding: 25px;
+  color: #1e293b;
+}
+.container {
+  max-width: 600px;
+  margin: 30px auto;
+  background: white;
+  padding: 25px;
+  border-radius: 18px;
+  box-shadow: 0 5px 20px #0001;
+}
+h1 { color: #166534; }
+input, button {
+  padding: 12px;
+  margin: 6px 0;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  box-sizing: border-box;
+}
+input { width: 100%; }
+button {
+  background: #15803d;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+.add { width: 100%; }
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px;
+  margin-top: 10px;
+  background: #f0fdf4;
+  border-radius: 10px;
+}
+.item button { background: #64748b; }
+.done { text-decoration: line-through; opacity: .5; }
+#progress {
+  background: #dcfce7;
+  padding: 15px;
+  border-radius: 10px;
+  margin: 20px 0;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🌿 Vitamin Takibim</h1>
+  <p>Günlük takviye programını takip et.</p>
+
+  <div id="progress">Tamamlanan: 0 / 0</div>
+
+  <h3>Yeni Vitamin Ekle</h3>
+  <input id="name" placeholder="Vitamin adı">
+  <input id="time" type="time">
+  <button class="add" onclick="addVitamin()">+ Vitamin Ekle</button>
+
+  <h3>Günlük Listem</h3>
+  <div id="list"></div>
+</div>
+
+<script>
+let vitamins = JSON.parse(localStorage.getItem("vitamins") || "[]");
+let today = new Date().toLocaleDateString("en-CA");
+
+function save() {
+  localStorage.setItem("vitamins", JSON.stringify(vitamins));
+}
+
+function addVitamin() {
+  const name = document.getElementById("name").value.trim();
+  const time = document.getElementById("time").value;
+
+  if (!name || !time) {
+    alert("Vitamin adını ve saatini gir!");
+    return;
+  }
+
+  vitamins.push({
+    id: Date.now(),
+    name,
+    time,
+    doneDate: ""
+  });
+
+  save();
+  document.getElementById("name").value = "";
+  document.getElementById("time").value = "";
+  render();
+}
+
+function toggle(id) {
+  vitamins = vitamins.map(v => {
+    if (v.id === id) {
+      v.doneDate = v.doneDate === today ? "" : today;
+    }
+    return v;
+  });
+  save();
+  render();
+}
+
+function removeVitamin(id) {
+  vitamins = vitamins.filter(v => v.id !== id);
+  save();
+  render();
+}
+
+function render() {
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+
+  let completed = 0;
+
+  vitamins.forEach(v => {
+    const done = v.doneDate === today;
+    if (done) completed++;
+
+    const item = document.createElement("div");
+    item.className = "item";
+
+    const info = document.createElement("span");
+    info.className = done ? "done" : "";
+    info.textContent = `${v.name} - ${v.time}`;
+
+    const actions = document.createElement("div");
+
+    const check = document.createElement("button");
+    check.textContent = done ? "Alındı ✓" : "Aldım";
+    check.onclick = () => toggle(v.id);
+
+    const del = document.createElement("button");
+    del.textContent = "Sil";
+    del.style.marginLeft = "5px";
+    del.onclick = () => removeVitamin(v.id);
+
+    actions.append(check, del);
+    item.append(info, actions);
+    list.appendChild(item);
+  });
+
+  document.getElementById("progress").textContent =
+    `Tamamlanan: ${completed} / ${vitamins.length} (%${
+      vitamins.length ? Math.round(completed / vitamins.length * 100) : 0
+    })`;
+}
+
+render();
+</script>
+
+</body>
+</html>
